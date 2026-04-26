@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SURE SUCCESS - Professional PDF & DOCX Watermarker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Libraries -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap");
+
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #f3f3f8;
+        }
+
+        .ilove-red {
+            background-color: #e53e3e;
+        }
+
+        .ilove-red:hover {
+            background-color: #c53030;
+        }
+
+        .sidebar-shadow {
+            box-shadow: -4px 0 15px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 10px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loader {
+            border: 2px solid #fff;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+
+        .drop-zone--over {
+            background-color: #fff5f5;
+            border-color: #feb2b2;
+        }
+
+        .pos-btn.active {
+            background-color: #e53e3e;
+            border-color: #e53e3e;
+            color: white;
+        }
+
+        /* Mobile adjustment for preview */
+        @media (max-width: 1024px) {
+            .preview-area {
+                min-height: 400px;
+                padding: 1rem;
+            }
+        }
+
+        /* Hidden container for DOCX conversion */
+        #docx-render-container {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            width: 800px;
+            background: white;
+            padding: 40px;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <nav
+        class="bg-white border-b border-gray-200 px-4 md:px-6 py-4 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center space-x-4 md:space-x-8">
+            <div class="flex items-center cursor-pointer" onclick="resetApp()">
+                <div class="text-xl md:text-2xl font-black tracking-tighter flex items-center">
+                    <span class="text-slate-800">SURE</span>
+                    <span class="ilove-red text-white px-1.5 py-0.5 rounded ml-1">SUCCESS</span>
+                </div>
+            </div>
+            <div class="hidden md:flex space-x-6 text-sm font-semibold text-slate-600 uppercase tracking-wider">
+                <span class="text-red-500 border-b-2 border-red-500 pb-1">Watermark Tool</span>
+            </div>
+        </div>
+        <div class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest">
+            Secure Local <span class="hidden sm:inline">Processing</span>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col relative overflow-hidden">
+        <!-- STATE 1: Landing / Upload View -->
+        <div id="landingView" class="flex-1 flex flex-col items-center justify-center p-6 transition-all duration-300">
+            <h1 class="text-3xl md:text-5xl font-bold text-slate-800 mb-4 text-center">
+                Watermark PDF & DOCX
+            </h1>
+            <p class="text-base md:text-xl text-slate-500 mb-10 text-center max-w-2xl font-light px-4">
+                Add custom text or images to your documents. Supports PDF and Word
+                (.docx) files. Fully adjustable position, transparency, and rotation.
+            </p>
+
+            <div id="dropZone" class="group relative w-full max-w-xs md:max-w-none flex flex-col items-center">
+                <input type="file" id="fileInput" accept=".pdf,.docx" class="hidden" />
+                <button onclick="document.getElementById('fileInput').click()"
+                    class="ilove-red text-white text-lg md:text-2xl font-bold px-8 md:px-12 py-4 md:py-6 rounded-xl shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-4 w-full md:w-auto justify-center">
+                    Select Document
+                </button>
+                <div class="mt-4 text-slate-400 text-sm text-center">
+                    or drop PDF / DOCX here
+                </div>
+            </div>
+        </div>
+
+        <!-- STATE 2: Editor View -->
+        <div id="editorView" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden bg-[#e0e0e8]">
+            <!-- Main Preview Area -->
+            <div class="flex-1 p-4 md:p-8 overflow-y-auto flex flex-col items-center preview-area">
+                <div class="flex items-center justify-between w-full max-w-4xl mb-4 md:mb-8">
+                    <button onclick="resetApp()"
+                        class="flex items-center text-slate-600 hover:text-red-500 font-bold transition-colors text-sm md:text-base">
+                        <svg class="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                        </svg>
+                        Back
+                    </button>
+                    <div id="fileTitle"
+                        class="bg-white px-3 md:px-4 py-1.5 md:py-2 rounded-lg shadow-sm border border-gray-200 text-xs md:text-sm font-bold text-slate-700 truncate max-w-[150px] sm:max-w-none">
+                        document.pdf
+                    </div>
+                    <div class="w-10"></div>
+                </div>
+
+                <!-- Live Preview Card -->
+                <div
+                    class="relative bg-white shadow-2xl rounded overflow-hidden w-full max-w-[320px] sm:max-w-sm aspect-[3/4] flex flex-col group border border-gray-300">
+                    <div id="previewContainer"
+                        class="flex-1 relative bg-gray-50 flex items-center justify-center overflow-hidden">
+                        <!-- Page Layer (Canvas for PDF, or Image/Div for converted DOCX) -->
+                        <canvas id="pdfCanvas" class="max-w-full max-h-full shadow-lg absolute"></canvas>
+                        <!-- Watermark Preview Overlay Layer (Changed to allow pointer events for dragging) -->
+                        <canvas id="watermarkPreviewCanvas"
+                            class="max-w-full max-h-full cursor-move absolute z-10"></canvas>
+
+                        <div id="previewLoader"
+                            class="absolute inset-0 bg-white/80 flex items-center justify-center z-20">
+                            <div class="loader !border-slate-300 !border-t-red-500 !w-8 !h-8"></div>
+                        </div>
+                    </div>
+                    <div class="p-3 md:p-4 bg-white border-t border-gray-100 flex justify-between items-center">
+                        <span class="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-tighter"
+                            id="pageCount">---</span>
+                        <div class="text-[9px] md:text-[10px] text-slate-400 font-bold uppercase" id="previewLabel">
+                            Live Preview (Drag to move)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <aside
+                class="w-full lg:w-[400px] bg-white sidebar-shadow flex flex-col z-10 lg:h-full border-t lg:border-t-0 border-gray-200">
+                <div class="p-6 overflow-y-auto flex-1">
+                    <h2 class="text-xl md:text-2xl font-black text-slate-800 mb-6">
+                        Watermark options
+                    </h2>
+
+                    <!-- Watermark Type Tabs -->
+                    <div class="flex space-x-1 bg-gray-100 p-1 rounded-xl mb-8">
+                        <button id="tabText"
+                            class="flex-1 py-2.5 text-[10px] md:text-xs font-black rounded-lg bg-white shadow-sm text-slate-800 transition-all uppercase tracking-wider">
+                            Text
+                        </button>
+                        <button id="tabImage"
+                            class="flex-1 py-2.5 text-[10px] md:text-xs font-black rounded-lg text-slate-500 hover:text-slate-700 transition-all uppercase tracking-wider">
+                            Image
+                        </button>
+                    </div>
+
+                    <!-- Text Control Section (Multi-line) -->
+                    <div id="textControls" class="space-y-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Watermark
+                                Lines</label>
+                            <button onclick="addTextLine()"
+                                class="text-[10px] font-bold text-white bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition-all shadow-sm">
+                                + Add Line
+                            </button>
+                        </div>
+
+                        <!-- Dynamic List of Text Lines will be rendered here -->
+                        <div id="textLinesContainer" class="space-y-4 max-h-[40vh] overflow-y-auto pr-2 pb-2"></div>
+                    </div>
+
+                    <!-- Image Control Section -->
+                    <div id="imageControls" class="hidden space-y-6">
+                        <div>
+                            <label
+                                class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3">Upload
+                                Image</label>
+                            <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 md:p-8 text-center cursor-pointer hover:border-red-400 hover:bg-red-50 transition-all"
+                                onclick="document.getElementById('imageInput').click()">
+                                <input type="file" id="imageInput" accept="image/png, image/jpeg" class="hidden" />
+                                <svg class="w-8 h-8 md:w-10 md:h-10 text-slate-300 mx-auto mb-3" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                <span
+                                    class="text-xs font-black text-slate-500 uppercase tracking-wider block truncate px-2"
+                                    id="imageLabel">Select Brand Image</span>
+                            </div>
+                        </div>
+
+                        <!-- Image Size Slider -->
+                        <div id="imageSizeContainer">
+                            <div class="flex justify-between items-center mb-4">
+                                <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Image
+                                    Size</label>
+                                <span id="imageSizeVal"
+                                    class="text-xs font-bold text-slate-800 bg-gray-100 px-2 py-0.5 rounded">100%</span>
+                            </div>
+                            <input type="range" id="imageSizeInput" min="10" max="250" value="100"
+                                class="w-full accent-slate-800" />
+                        </div>
+                    </div>
+
+                    <!-- Common Controls -->
+                    <div class="mt-8 pt-8 border-t border-gray-100 space-y-8">
+                        <div>
+                            <label
+                                class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-4">Position
+                                (Click or Drag on Preview)</label>
+                            <div class="grid grid-cols-3 gap-2 w-32 mx-auto">
+                                <button data-pos="TL"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="TC"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="TR"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="ML"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="C"
+                                    class="pos-btn active w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="MR"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="BL"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="BC"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                                <button data-pos="BR"
+                                    class="pos-btn w-10 h-10 border-2 border-gray-100 rounded flex items-center justify-center hover:border-red-200 transition-all">
+                                    <div class="w-2 h-2 bg-current rounded-full"></div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-4">
+                                <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Rotation
+                                    (Degrees)</label>
+                                <span id="rotationVal"
+                                    class="text-xs font-bold text-slate-800 bg-gray-100 px-2 py-0.5 rounded">45°</span>
+                            </div>
+                            <input type="range" id="rotationInput" min="0" max="360" value="45"
+                                class="w-full accent-slate-800" />
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-4">
+                                <label
+                                    class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Transparency</label>
+                                <span id="opacityVal"
+                                    class="text-xs font-bold text-white bg-red-500 px-2 py-0.5 rounded">40%</span>
+                            </div>
+                            <input type="range" id="opacityInput" min="5" max="100" value="40"
+                                class="w-full accent-red-500" />
+                        </div>
+
+                        <div class="pb-6">
+                            <label
+                                class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-4">Standardize
+                                to A4</label>
+                            <select id="a4Mode"
+                                class="w-full border-2 border-gray-100 rounded-xl p-3 text-sm focus:border-red-400 focus:outline-none bg-white font-medium">
+                                <option value="original">Keep Original Size</option>
+                                <option value="portrait">A4 Portrait</option>
+                                <option value="landscape">A4 Landscape</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Action Button -->
+                <div class="p-4 md:p-6 bg-gray-50 border-t border-gray-200 sticky bottom-0">
+                    <button id="processBtn"
+                        class="ilove-red w-full text-white py-4 px-6 rounded-xl font-black text-lg flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transition-all disabled:bg-slate-300 disabled:shadow-none uppercase">
+                        <span id="btnText">Watermark & Save</span>
+                        <span id="btnLoader" class="loader hidden"></span>
+                    </button>
+                    <div id="statusBox"
+                        class="hidden mt-3 text-center text-[10px] font-black uppercase tracking-widest p-2 rounded">
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Hidden rendering helper for Word docs -->
+    <div id="docx-render-container"></div>
+
+    <script>
+        // PDF.js worker setup
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+        // Application State
+        const state = {
+            selectedFile: null,
+            fileType: "pdf", // 'pdf' or 'docx'
+            watermarkType: "text",
+            textLines: [
+                { text: "SURE", size: 60 },
+                { text: "SUCCESS", size: 40 },
+            ],
+            watermarkImage: null,
+            watermarkImageEl: null,
+            opacity: 0.4,
+            rotation: 45,
+            position: "C",
+            useCustomPosition: false,
+            customPosition: { x: 0, y: 0 },
+            lastCx: 0,
+            lastCy: 0,
+            a4Mode: "original",
+            imageSizeScale: 1.0,
+            pdfInstance: null, // Stores loaded PDF for preview
+        };
+
+        // DOM Elements
+        const landingView = document.getElementById("landingView");
+        const editorView = document.getElementById("editorView");
+        const fileInput = document.getElementById("fileInput");
+        const pdfCanvas = document.getElementById("pdfCanvas");
+        const previewCanvas = document.getElementById("watermarkPreviewCanvas");
+        const previewLoader = document.getElementById("previewLoader");
+        const imageInput = document.getElementById("imageInput");
+        const imageLabel = document.getElementById("imageLabel");
+        const imageSizeInput = document.getElementById("imageSizeInput");
+        const imageSizeVal = document.getElementById("imageSizeVal");
+        const processBtn = document.getElementById("processBtn");
+        const statusBox = document.getElementById("statusBox");
+        const docxRenderContainer = document.getElementById(
+            "docx-render-container"
+        );
+        const textLinesContainer = document.getElementById("textLinesContainer");
+
+        // Initial Reset
+        function resetApp() {
+            state.selectedFile = null;
+            state.watermarkImage = null;
+            state.watermarkImageEl = null;
+            state.pdfInstance = null;
+            state.useCustomPosition = false;
+            fileInput.value = "";
+            imageInput.value = "";
+            imageLabel.textContent = "Select Brand Image";
+            landingView.classList.remove("hidden");
+            editorView.classList.add("hidden");
+            statusBox.classList.add("hidden");
+            docxRenderContainer.innerHTML = "";
+
+            document
+                .querySelectorAll(".pos-btn")
+                .forEach((b) => b.classList.remove("active"));
+            document.querySelector('[data-pos="C"]').classList.add("active");
+            state.position = "C";
+
+            clearCanvases();
+        }
+
+        function clearCanvases() {
+            const ctx1 = pdfCanvas.getContext("2d");
+            const ctx2 = previewCanvas.getContext("2d");
+            ctx1.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+            ctx2.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        }
+
+        // Drag and Drop Logic for Preview Canvas
+        let isDragging = false;
+        let startX, startY, initialCx, initialCy;
+
+        function getMousePos(canvas, evt) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+
+            let clientX = evt.clientX;
+            let clientY = evt.clientY;
+
+            if (evt.touches && evt.touches.length > 0) {
+                clientX = evt.touches[0].clientX;
+                clientY = evt.touches[0].clientY;
+            }
+
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY,
+            };
+        }
+
+        function startDrag(e) {
+            if (!state.selectedFile) return;
+            e.preventDefault(); // Prevent scrolling while dragging
+            isDragging = true;
+            const pos = getMousePos(previewCanvas, e);
+            startX = pos.x;
+            startY = pos.y;
+
+            initialCx =
+                state.lastCx !== undefined ? state.lastCx : previewCanvas.width / 2;
+            initialCy =
+                state.lastCy !== undefined ? state.lastCy : previewCanvas.height / 2;
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const pos = getMousePos(previewCanvas, e);
+            const dx = pos.x - startX;
+            const dy = pos.y - startY;
+
+            state.useCustomPosition = true;
+            state.customPosition = {
+                x: initialCx + dx,
+                y: initialCy + dy,
+            };
+
+            // Deselect grid buttons when custom dragging is used
+            document
+                .querySelectorAll(".pos-btn")
+                .forEach((b) => b.classList.remove("active"));
+
+            updateWatermarkPreview();
+        }
+
+        function endDrag(e) {
+            isDragging = false;
+        }
+
+        // Add event listeners for Dragging
+        previewCanvas.addEventListener("mousedown", startDrag);
+        previewCanvas.addEventListener("mousemove", drag);
+        window.addEventListener("mouseup", endDrag);
+
+        previewCanvas.addEventListener("touchstart", startDrag, {
+            passive: false,
+        });
+        previewCanvas.addEventListener("touchmove", drag, { passive: false });
+        window.addEventListener("touchend", endDrag);
+
+        // Render Dynamic Text Lines UI
+        function renderTextLines() {
+            textLinesContainer.innerHTML = "";
+
+            state.textLines.forEach((line, index) => {
+                const block = document.createElement("div");
+                block.className =
+                    "p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-3 relative";
+
+                let deleteBtn = "";
+                if (state.textLines.length > 1) {
+                    deleteBtn = `
+              <button onclick="removeTextLine(${index})" class="absolute top-3 right-3 text-gray-400 hover:text-red-500 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </button>
+            `;
+                }
+
+                block.innerHTML = `
+            ${deleteBtn}
+            <div class="pr-6">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Line ${index + 1
+                    } Text</label>
+              <input type="text"
+                     value="${line.text}"
+                     oninput="updateTextLine(${index}, 'text', this.value)"
+                     class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:border-red-400 focus:outline-none"
+                     placeholder="Enter text..." />
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Line Size</label>
+                <span id="sizeLabel_${index}" class="text-[10px] font-bold text-slate-800 bg-gray-200 px-1.5 py-0.5 rounded">${line.size
+                    }px</span>
+              </div>
+              <input type="range" min="10" max="150" value="${line.size}"
+                     oninput="updateTextLine(${index}, 'size', this.value)"
+                     class="w-full accent-slate-800" />
+            </div>
+          `;
+                textLinesContainer.appendChild(block);
+            });
+        }
+
+        function addTextLine() {
+            state.textLines.push({ text: "NEW LINE", size: 40 });
+            renderTextLines();
+            updateWatermarkPreview();
+        }
+
+        function removeTextLine(index) {
+            if (state.textLines.length > 1) {
+                state.textLines.splice(index, 1);
+                renderTextLines();
+                updateWatermarkPreview();
+            }
+        }
+
+        function updateTextLine(index, field, value) {
+            if (field === "size") {
+                state.textLines[index].size = parseInt(value);
+                document.getElementById(`sizeLabel_${index}`).textContent =
+                    value + "px";
+            } else {
+                state.textLines[index].text = value;
+            }
+            updateWatermarkPreview();
+        }
+
+        // Initialize UI Lines
+        renderTextLines();
+
+        // View Transition & Preview Logic
+        async function switchToEditor(file) {
+            state.selectedFile = file;
+            state.fileType = file.name.toLowerCase().endsWith(".docx")
+                ? "docx"
+                : "pdf";
+
+            document.getElementById("fileTitle").textContent = file.name;
+            landingView.classList.add("hidden");
+            editorView.classList.remove("hidden");
+            previewLoader.classList.remove("hidden");
+
+            try {
+                if (state.fileType === "pdf") {
+                    await loadPdfPreview(file);
+                } else {
+                    await loadDocxPreview(file);
+                }
+            } catch (err) {
+                console.error("Preview error:", err);
+                showStatus(
+                    "Error loading preview. File might be corrupted.",
+                    "error"
+                );
+            } finally {
+                previewLoader.classList.add("hidden");
+            }
+        }
+
+        async function loadPdfPreview(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+            const pdf = await loadingTask.promise;
+            state.pdfInstance = pdf;
+
+            document.getElementById("pageCount").textContent = `${pdf.numPages
+                } PAGE${pdf.numPages > 1 ? "S" : ""}`;
+
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 1.5 });
+
+            pdfCanvas.height = viewport.height;
+            pdfCanvas.width = viewport.width;
+            previewCanvas.height = viewport.height;
+            previewCanvas.width = viewport.width;
+
+            const renderContext = {
+                canvasContext: pdfCanvas.getContext("2d"),
+                viewport: viewport,
+            };
+            await page.render(renderContext).promise;
+            updateWatermarkPreview();
+        }
+
+        async function loadDocxPreview(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.convertToHtml({
+                arrayBuffer: arrayBuffer,
+            });
+            const html = result.value;
+
+            // Render hiddenly to get an image for the canvas
+            docxRenderContainer.innerHTML = html;
+
+            // We'll use html2pdf's worker to generate a temporary PDF blob just for the preview engine
+            const opt = {
+                margin: 1,
+                filename: "temp.pdf",
+                image: { type: "jpeg", quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: "in", format: "letter", orientation: "portrait" },
+            };
+
+            const pdfBlob = await html2pdf()
+                .from(docxRenderContainer)
+                .set(opt)
+                .outputPdf("blob");
+            const pdfArrayBuffer = await pdfBlob.arrayBuffer();
+
+            const loadingTask = pdfjsLib.getDocument({ data: pdfArrayBuffer });
+            const pdf = await loadingTask.promise;
+            state.pdfInstance = pdf;
+
+            document.getElementById("pageCount").textContent = "WORD DOCUMENT";
+
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 1.5 });
+
+            pdfCanvas.height = viewport.height;
+            pdfCanvas.width = viewport.width;
+            previewCanvas.height = viewport.height;
+            previewCanvas.width = viewport.width;
+
+            const renderContext = {
+                canvasContext: pdfCanvas.getContext("2d"),
+                viewport: viewport,
+            };
+            await page.render(renderContext).promise;
+            updateWatermarkPreview();
+        }
+
+        /**
+         * Unified Center-Based Position Calculation
+         */
+        function calculateCenter(pos, canvasW, canvasH, itemW, itemH, padding) {
+            let cx, cy;
+            switch (pos) {
+                case "TL":
+                    cx = padding + itemW / 2;
+                    cy = padding + itemH / 2;
+                    break;
+                case "TC":
+                    cx = canvasW / 2;
+                    cy = padding + itemH / 2;
+                    break;
+                case "TR":
+                    cx = canvasW - padding - itemW / 2;
+                    cy = padding + itemH / 2;
+                    break;
+                case "ML":
+                    cx = padding + itemW / 2;
+                    cy = canvasH / 2;
+                    break;
+                case "C":
+                    cx = canvasW / 2;
+                    cy = canvasH / 2;
+                    break;
+                case "MR":
+                    cx = canvasW - padding - itemW / 2;
+                    cy = canvasH / 2;
+                    break;
+                case "BL":
+                    cx = padding + itemW / 2;
+                    cy = canvasH - padding - itemH / 2;
+                    break;
+                case "BC":
+                    cx = canvasW / 2;
+                    cy = canvasH - padding - itemH / 2;
+                    break;
+                case "BR":
+                    cx = canvasW - padding - itemW / 2;
+                    cy = canvasH - padding - itemH / 2;
+                    break;
+            }
+            return { cx, cy };
+        }
+
+        // Live Preview Rendering Engine
+        function updateWatermarkPreview() {
+            if (!state.selectedFile) return;
+            const ctx = previewCanvas.getContext("2d");
+            ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+            const canvasW = previewCanvas.width;
+            const canvasH = previewCanvas.height;
+            const padding = 20;
+
+            ctx.save();
+            ctx.globalAlpha = state.opacity;
+
+            if (state.watermarkType === "text") {
+                let totalH = 0;
+                let maxW = 0;
+                const gapRatio = 0.2; // 20% gap between lines
+                const metrics = [];
+
+                // Calculate dimensions
+                state.textLines.forEach((line, i) => {
+                    ctx.font = `900 ${line.size}px Inter, sans-serif`;
+                    const textMetrics = ctx.measureText(line.text);
+                    const w = textMetrics.width;
+                    const h = line.size; // Approximating visual height with font size
+
+                    if (w > maxW) maxW = w;
+                    metrics.push({ w, h });
+                    totalH += h;
+
+                    // Add gap for all except last line
+                    if (i < state.textLines.length - 1) {
+                        totalH += line.size * gapRatio;
+                    }
+                });
+
+                let cx, cy;
+                if (state.useCustomPosition) {
+                    cx = state.customPosition.x;
+                    cy = state.customPosition.y;
+                } else {
+                    const center = calculateCenter(
+                        state.position,
+                        canvasW,
+                        canvasH,
+                        maxW,
+                        totalH,
+                        padding
+                    );
+                    cx = center.cx;
+                    cy = center.cy;
+                }
+
+                // Save for dragging
+                state.lastCx = cx;
+                state.lastCy = cy;
+
+                ctx.translate(cx, cy);
+                ctx.rotate((state.rotation * Math.PI) / 180);
+
+                // Local coordinates start at top of the block
+                let currentY = -totalH / 2;
+
+                state.textLines.forEach((line, i) => {
+                    ctx.font = `900 ${line.size}px Inter, sans-serif`;
+                    ctx.fillStyle = "#666";
+
+                    // For standard fillText, the Y coordinate is the baseline.
+                    const baselineY = currentY + line.size * 0.8;
+
+                    ctx.fillText(line.text, -metrics[i].w / 2, baselineY);
+
+                    // Move Y down for next line
+                    currentY += line.size;
+                    if (i < state.textLines.length - 1) {
+                        currentY += line.size * gapRatio;
+                    }
+                });
+            } else if (state.watermarkType === "image" && state.watermarkImageEl) {
+                const img = state.watermarkImageEl;
+                const baseMaxDim = Math.min(canvasW, canvasH) * 0.4;
+                const maxDim = baseMaxDim * state.imageSizeScale;
+
+                const scale = Math.min(maxDim / img.width, maxDim / img.height);
+                const imgW = img.width * scale;
+                const imgH = img.height * scale;
+
+                let cx, cy;
+                if (state.useCustomPosition) {
+                    cx = state.customPosition.x;
+                    cy = state.customPosition.y;
+                } else {
+                    const center = calculateCenter(
+                        state.position,
+                        canvasW,
+                        canvasH,
+                        imgW,
+                        imgH,
+                        padding
+                    );
+                    cx = center.cx;
+                    cy = center.cy;
+                }
+
+                // Save for dragging
+                state.lastCx = cx;
+                state.lastCy = cy;
+
+                ctx.translate(cx, cy);
+                ctx.rotate((state.rotation * Math.PI) / 180);
+                ctx.drawImage(img, -imgW / 2, -imgH / 2, imgW, imgH);
+            }
+
+            ctx.restore();
+        }
+
+        // Listeners
+        document.getElementById("tabText").onclick = () => {
+            state.watermarkType = "text";
+            document.getElementById("tabText").className =
+                "flex-1 py-2.5 text-[10px] md:text-xs font-black rounded-lg bg-white shadow-sm text-slate-800 transition-all uppercase tracking-wider";
+            document.getElementById("tabImage").className =
+                "flex-1 py-2.5 text-[10px] md:text-xs font-black rounded-lg text-slate-500 hover:text-slate-700 transition-all uppercase tracking-wider";
+            document.getElementById("textControls").classList.remove("hidden");
+            document.getElementById("imageControls").classList.add("hidden");
+            updateWatermarkPreview();
+        };
+
+        document.getElementById("tabImage").onclick = () => {
+            state.watermarkType = "image";
+            document.getElementById("tabImage").className =
+                "flex-1 py-2.5 text-[10px] md:text-xs font-black rounded-lg bg-white shadow-sm text-slate-800 transition-all uppercase tracking-wider";
+            document.getElementById("tabText").className =
+                "flex-1 py-2.5 text-[10px] md:text-xs font-black rounded-lg text-slate-500 hover:text-slate-700 transition-all uppercase tracking-wider";
+            document.getElementById("imageControls").classList.remove("hidden");
+            document.getElementById("textControls").classList.add("hidden");
+            updateWatermarkPreview();
+        };
+
+        document.getElementById("opacityInput").oninput = (e) => {
+            state.opacity = e.target.value / 100;
+            document.getElementById("opacityVal").textContent =
+                e.target.value + "%";
+            updateWatermarkPreview();
+        };
+
+        document.getElementById("rotationInput").oninput = (e) => {
+            state.rotation = parseInt(e.target.value);
+            document.getElementById("rotationVal").textContent =
+                e.target.value + "°";
+            updateWatermarkPreview();
+        };
+
+        imageSizeInput.oninput = (e) => {
+            state.imageSizeScale = e.target.value / 100;
+            imageSizeVal.textContent = e.target.value + "%";
+            updateWatermarkPreview();
+        };
+
+        document.querySelectorAll(".pos-btn").forEach((btn) => {
+            btn.onclick = () => {
+                // Reset to grid layout
+                state.useCustomPosition = false;
+                document
+                    .querySelectorAll(".pos-btn")
+                    .forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                state.position = btn.dataset.pos;
+                updateWatermarkPreview();
+            };
+        });
+
+        imageInput.onchange = async (e) => {
+            if (e.target.files.length) {
+                const file = e.target.files[0];
+                state.watermarkImage = await file.arrayBuffer();
+                imageLabel.textContent = file.name;
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    state.watermarkImageEl = img;
+                    updateWatermarkPreview();
+                };
+                img.src = url;
+            }
+        };
+
+        fileInput.onchange = (e) => {
+            if (e.target.files.length) {
+                switchToEditor(e.target.files[0]);
+            }
+        };
+
+        // Processing
+        processBtn.onclick = async () => {
+            if (!state.selectedFile) return;
+            setLoading(true);
+            showStatus("Processing document...", "success");
+
+            try {
+                let sourcePdfBytes;
+
+                if (state.fileType === "docx") {
+                    const arrayBuffer = await state.selectedFile.arrayBuffer();
+                    const result = await mammoth.convertToHtml({
+                        arrayBuffer: arrayBuffer,
+                    });
+                    docxRenderContainer.innerHTML = result.value;
+
+                    const opt = {
+                        margin: 0.5,
+                        filename: "converted.pdf",
+                        image: { type: "jpeg", quality: 0.98 },
+                        html2canvas: { scale: 2 },
+                        jsPDF: { unit: "in", format: "letter", orientation: "portrait" },
+                    };
+                    const pdfBlob = await html2pdf()
+                        .from(docxRenderContainer)
+                        .set(opt)
+                        .outputPdf("blob");
+                    sourcePdfBytes = await pdfBlob.arrayBuffer();
+                } else {
+                    sourcePdfBytes = await state.selectedFile.arrayBuffer();
+                }
+
+                // Apply Watermark using pdf-lib
+                const pdfDoc = await PDFLib.PDFDocument.load(sourcePdfBytes);
+                const pages = pdfDoc.getPages();
+                const font = await pdfDoc.embedFont(
+                    PDFLib.StandardFonts.HelveticaBold
+                );
+
+                let embeddedImage = null;
+                if (state.watermarkType === "image" && state.watermarkImage) {
+                    try {
+                        embeddedImage = await pdfDoc.embedPng(state.watermarkImage);
+                    } catch {
+                        embeddedImage = await pdfDoc.embedJpg(state.watermarkImage);
+                    }
+                }
+
+                for (const page of pages) {
+                    const { width: pageW, height: pageH } = page.getSize();
+                    let targetWidth = pageW;
+                    let targetHeight = pageH;
+
+                    if (document.getElementById("a4Mode").value !== "original") {
+                        const [newW, newH] =
+                            document.getElementById("a4Mode").value === "portrait"
+                                ? [595.28, 841.89]
+                                : [841.89, 595.28];
+                        page.setSize(newW, newH);
+                        targetWidth = newW;
+                        targetHeight = newH;
+                    }
+
+                    const padding = 40;
+                    const angleRad = (state.rotation * Math.PI) / 180;
+
+                    if (state.watermarkType === "text") {
+                        let totalH = 0;
+                        let maxW = 0;
+                        const gapRatio = 0.2;
+                        const metrics = [];
+
+                        state.textLines.forEach((line, i) => {
+                            const w = font.widthOfTextAtSize(line.text, line.size);
+                            const h = font.heightAtSize(line.size);
+                            if (w > maxW) maxW = w;
+                            metrics.push({ w, h });
+                            totalH += h;
+                            if (i < state.textLines.length - 1) {
+                                totalH += line.size * gapRatio;
+                            }
+                        });
+
+                        let cx, cy;
+                        if (state.useCustomPosition && state.customPosition) {
+                            // Map the percentage coordinates from preview to Target PDF size
+                            const pctX = state.customPosition.x / previewCanvas.width;
+                            const pctY = state.customPosition.y / previewCanvas.height;
+                            cx = targetWidth * pctX;
+                            cy = targetHeight * pctY;
+                        } else {
+                            const center = calculateCenter(
+                                state.position,
+                                targetWidth,
+                                targetHeight,
+                                maxW,
+                                totalH,
+                                padding
+                            );
+                            cx = center.cx;
+                            cy = center.cy;
+                        }
+
+                        const pdfCy = targetHeight - cy; // PDF Coordinates go UP
+
+                        // Unrotated Coordinates of the Block top (origin is block center)
+                        let currentTopY = totalH / 2;
+
+                        state.textLines.forEach((line, i) => {
+                            const size = line.size;
+                            const w = metrics[i].w;
+                            const h = metrics[i].h;
+
+                            // pdf-lib's drawText y-coordinate expects the text baseline.
+                            const bottomY = currentTopY - h;
+                            const baselineY = bottomY + size * 0.2;
+
+                            const localX = -w / 2;
+                            const localY = baselineY;
+
+                            // Rotate local point CLOCKWISE by angleRad
+                            const rx =
+                                localX * Math.cos(angleRad) + localY * Math.sin(angleRad);
+                            const ry =
+                                -localX * Math.sin(angleRad) + localY * Math.cos(angleRad);
+
+                            const absX = cx + rx;
+                            const absY = pdfCy + ry;
+
+                            page.drawText(line.text, {
+                                x: absX,
+                                y: absY,
+                                size: size,
+                                font: font,
+                                color: PDFLib.rgb(0.5, 0.5, 0.5),
+                                opacity: state.opacity,
+                                // Negate rotation because pdf-lib naturally rotates counter-clockwise
+                                rotate: PDFLib.degrees(-state.rotation),
+                            });
+
+                            // Move Top anchor down for the next line
+                            currentTopY -= h;
+                            if (i < state.textLines.length - 1) {
+                                currentTopY -= size * gapRatio;
+                            }
+                        });
+                    } else if (embeddedImage) {
+                        const imgDims = embeddedImage.scale(1);
+                        const baseFitScale = Math.min(
+                            (targetWidth * 0.4) / imgDims.width,
+                            (targetHeight * 0.4) / imgDims.height
+                        );
+                        const scale = baseFitScale * state.imageSizeScale;
+                        const sw = imgDims.width * scale;
+                        const sh = imgDims.height * scale;
+
+                        let cx, cy;
+                        if (state.useCustomPosition && state.customPosition) {
+                            // Map coordinates
+                            const pctX = state.customPosition.x / previewCanvas.width;
+                            const pctY = state.customPosition.y / previewCanvas.height;
+                            cx = targetWidth * pctX;
+                            cy = targetHeight * pctY;
+                        } else {
+                            const center = calculateCenter(
+                                state.position,
+                                targetWidth,
+                                targetHeight,
+                                sw,
+                                sh,
+                                padding
+                            );
+                            cx = center.cx;
+                            cy = center.cy;
+                        }
+
+                        const pdfCy = targetHeight - cy;
+
+                        // Local Bottom-left coordinate (PDF Origin logic)
+                        const localX = -sw / 2;
+                        const localY = -sh / 2;
+
+                        // Rotate Local point CLOCKWISE by angleRad
+                        const rx =
+                            localX * Math.cos(angleRad) + localY * Math.sin(angleRad);
+                        const ry =
+                            -localX * Math.sin(angleRad) + localY * Math.cos(angleRad);
+
+                        page.drawImage(embeddedImage, {
+                            x: cx + rx,
+                            y: pdfCy + ry,
+                            width: sw,
+                            height: sh,
+                            opacity: state.opacity,
+                            rotate: PDFLib.degrees(-state.rotation),
+                        });
+                    }
+                }
+
+                const finalPdfBytes = await pdfDoc.save();
+                const exportName =
+                    state.selectedFile.name.replace(/\.[^/.]+$/, "") +
+                    "_Watermarked.pdf";
+                downloadFile(finalPdfBytes, exportName);
+                showStatus("Success! Watermarked document saved as PDF.", "success");
+            } catch (err) {
+                console.error(err);
+                showStatus("Error processing document.", "error");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        function setLoading(isLoading) {
+            processBtn.disabled = isLoading;
+            document.getElementById("btnText").textContent = isLoading
+                ? "Processing..."
+                : "Watermark & Save";
+            document
+                .getElementById("btnLoader")
+                .classList.toggle("hidden", !isLoading);
+        }
+
+        function showStatus(msg, type) {
+            statusBox.textContent = msg;
+            statusBox.className =
+                "mt-3 text-center text-[10px] font-black uppercase tracking-widest p-2 rounded " +
+                (type === "error"
+                    ? "bg-red-50 text-red-600"
+                    : "bg-green-50 text-green-600");
+            statusBox.classList.remove("hidden");
+        }
+
+        function downloadFile(bytes, filename) {
+            const blob = new Blob([bytes], { type: "application/pdf" });
+            const link = document.createElement("a");
+            link.href = window.URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            setTimeout(() => window.URL.revokeObjectURL(link.href), 100);
+        }
+
+        document.getElementById("dropZone").addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.currentTarget.classList.add("drop-zone--over");
+        });
+        document.getElementById("dropZone").addEventListener("dragleave", (e) => {
+            e.currentTarget.classList.remove("drop-zone--over");
+        });
+        document.getElementById("dropZone").addEventListener("drop", (e) => {
+            e.preventDefault();
+            e.currentTarget.classList.remove("drop-zone--over");
+            if (e.dataTransfer.files.length) {
+                switchToEditor(e.dataTransfer.files[0]);
+            }
+        });
+    </script>
+</body>
+
+</html>
